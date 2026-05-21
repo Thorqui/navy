@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estación Orbital - Portafolio de Proyectos</title>
+  <!-- Material Symbols and Google Font (Outfit) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/assets/index-bgEge6Fc.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DhmWGZZd.css">
+</head>
+<body class="dark-theme">
+  <!-- Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Dynamic Star Dust Background Effect -->
+  <div class="space-overlay"></div>
+
+  <!-- HUD Interface -->
+  <div id="hud" class="hud-container hidden">
+    <!-- Top Bar: Progress and System Stats -->
+    <div class="hud-top">
+      <div class="hud-stats-group M3-card">
+        <div class="stat-item">
+          <span class="material-symbols-outlined icon-glow text-primary">rocket_launch</span>
+          <div class="stat-bar-container">
+            <div class="stat-label">
+              <span>Blindaje de Casco</span>
+              <span id="hull-value">100%</span>
+            </div>
+            <div class="stat-bar-bg">
+              <div id="hull-bar" class="stat-bar-fill primary" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <span class="material-symbols-outlined icon-glow text-secondary">shield</span>
+          <div class="stat-bar-container">
+            <div class="stat-label">
+              <span>Defensas de Escudo</span>
+              <span id="shield-value">100%</span>
+            </div>
+            <div class="stat-bar-bg">
+              <div id="shield-bar" class="stat-bar-fill secondary" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <span class="material-symbols-outlined icon-glow text-tertiary">bolt</span>
+          <div class="stat-bar-container">
+            <div class="stat-label">
+              <span>Sistemas de Armas</span>
+              <span id="weapon-value">Listo</span>
+            </div>
+            <div class="stat-bar-bg">
+              <div id="weapon-bar" class="stat-bar-fill tertiary" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <span class="material-symbols-outlined icon-glow text-error">speed</span>
+          <div class="stat-bar-container">
+            <div class="stat-label">
+              <span>Hiper-Propulsor (Shift)</span>
+              <span id="turbo-value">100%</span>
+            </div>
+            <div class="stat-bar-bg">
+              <div id="turbo-bar" class="stat-bar-fill turbo-boost" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-mission-group M3-card">
+        <span class="material-symbols-outlined text-primary">explore</span>
+        <div class="mission-info">
+          <div class="mission-title">Sistemas Desbloqueados</div>
+          <div class="mission-progress"><span id="unlocked-count">0</span> / <span id="total-count">4</span> Planetas</div>
+        </div>
+      </div>
+
+      <div class="hud-mission-group M3-card" style="min-width: 120px;">
+        <span class="material-symbols-outlined text-warning" style="color: #FFB300 !important;">stars</span>
+        <div class="mission-info">
+          <div class="mission-title">Puntos</div>
+          <div class="mission-progress"><span id="hud-score" style="font-weight: 700; color: #FFB300;">0</span> pts</div>
+        </div>
+      </div>
+
+      <div class="hud-mission-group M3-card" style="min-width: 120px; cursor: pointer; transition: transform 0.2s;" id="hud-shop-trigger">
+        <span class="material-symbols-outlined text-success" style="color: #4CAF50 !important;">shopping_cart</span>
+        <div class="mission-info">
+          <div class="mission-title">Tienda / Créditos</div>
+          <div class="mission-progress"><span id="hud-credits" style="font-weight: 700; color: #4CAF50;">0</span> cr</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Alert / Proximity Banner -->
+    <div id="system-alert" class="system-alert hidden M3-card">
+      <span class="material-symbols-outlined alert-icon text-error animate-pulse">warning</span>
+      <div class="alert-content">
+        <div class="alert-title text-error">ALERTA DE COMBATE</div>
+        <div class="alert-desc" id="alert-message">Zona gravitatoria hostil detectada.</div>
+      </div>
+    </div>
+
+    <!-- Dynamic Overlay Prompts (Docking, Orbit, Combat) -->
+    <div id="action-prompt" class="action-prompt hidden">
+      <button id="action-btn" class="M3-btn-filled text-title-medium">
+        <span class="material-symbols-outlined">anchor</span>
+        <span id="action-btn-text">Acoplar a Planeta</span>
+      </button>
+      <div class="action-tip">Presiona <kbd class="md3-kbd">E</kbd> para interactuar</div>
+    </div>
+
+    <!-- Minimap and Navigation Widget -->
+    <div class="hud-bottom-right">
+      <div class="minimap-container M3-card">
+        <div class="minimap-title">Radar de Proximidad</div>
+        <canvas id="minimapCanvas" width="130" height="130"></canvas>
+      </div>
+    </div>
+
+    <!-- Settings & Quick Help Buttons -->
+    <div class="hud-top-right">
+      <button id="btn-reset" class="M3-btn-icon-filled" title="Reiniciar Progreso">
+        <span class="material-symbols-outlined">restart_alt</span>
+      </button>
+      <button id="btn-toggle-sound" class="M3-btn-icon-filled" title="Sonido">
+        <span class="material-symbols-outlined" id="sound-icon">volume_up</span>
+      </button>
+      <button id="btn-help" class="M3-btn-icon-filled" title="Controles">
+        <span class="material-symbols-outlined">help</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile On-Screen Controls (only shown on touch devices) -->
+  <div id="touch-controls" class="touch-controls-container hidden">
+    <div id="joystick-zone" class="joystick-zone">
+      <div class="joystick-outer">
+        <div class="joystick-knob"></div>
+      </div>
+    </div>
+    <div class="touch-action-buttons">
+      <button id="btn-shoot-touch" class="btn-touch-action primary">
+        <span class="material-symbols-outlined">track_changes</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Menu Overlay -->
+  <div id="main-menu" class="menu-overlay">
+    <canvas id="menuShipCanvas"></canvas>
+    <div class="menu-scan-line"></div>
+
+    <!-- Centered glass panel -->
+    <div class="menu-panel">
+
+      <div class="menu-header">
+        <div class="brand-monogram">B</div>
+        <h1 class="brand-title">BLOTHOR</h1>
+        <p class="brand-tagline">Design &amp; Development</p>
+      </div>
+
+        <div class="menu-briefing">
+          <div class="briefing-title">
+            <span class="material-symbols-outlined">radar</span>
+            SYSTEM BRIEF
+          </div>
+          <p class="briefing-body">
+            Navigate an interactive star system. Each <strong>planet</strong> is a project node — approach it, neutralize its defense field, and unlock the full case study.
+          </p>
+          <div class="briefing-nodes">
+            <span class="node-tag">Aegis Sentinel</span>
+            <span class="node-tag">Helios Grid</span>
+            <span class="node-tag">EcoSphere Engine</span>
+            <span class="node-tag">Nova Pay</span>
+          </div>
+        </div>
+
+        <div class="menu-controls-setup">
+          <div class="controls-label">INPUT METHOD</div>
+          <div class="control-options">
+            <label class="control-card selected" id="control-kb" tabindex="0" role="radio" aria-checked="true">
+              <span class="material-symbols-outlined">keyboard</span>
+              <div class="control-details">
+                <span class="control-name">Keyboard &amp; Mouse</span>
+                <span class="control-desc">WASD · Click to fire · Hold Space to charge</span>
+              </div>
+            </label>
+            <label class="control-card" id="control-touch" tabindex="0" role="radio" aria-checked="false">
+              <span class="material-symbols-outlined">joystick</span>
+              <div class="control-details">
+                <span class="control-name">Touch / Joystick</span>
+                <span class="control-desc">Virtual on-screen controls. Mobile optimized.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-start-game" class="M3-btn-filled w-full" tabindex="0">
+            <span class="material-symbols-outlined">explore</span>
+            Launch System
+          </button>
+        </div>
+
+        <div class="menu-footer">
+          <span class="menu-footer-text">© 2025 Blothor — Interactive Portfolio</span>
+        </div>
+
+    </div>
+  </div>
+
+  <!-- Help / Controls Modal -->
+  <div id="help-modal" class="modal-overlay hidden">
+    <div class="modal-container M3-card">
+      <div class="modal-header">
+        <h2 class="text-headline-medium">Manual del Sistema de Vuelo</h2>
+        <button class="modal-close M3-btn-icon-standard" id="help-close-btn">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div class="modal-content">
+        <div class="help-section">
+          <h3 class="text-title-medium text-primary">Controles del Caza:</h3>
+          <ul class="help-list">
+            <li><span class="md3-badge">W</span> / <span class="md3-badge">▲</span> - Activar propulsor frontal (Aceleración)</li>
+            <li><span class="md3-badge">A</span><span class="md3-badge">D</span> / <span class="md3-badge">◀</span><span class="md3-badge">▶</span> - Rotar nave Izquierda / Derecha</li>
+            <li><span class="md3-badge">S</span> / <span class="md3-badge">▼</span> - Freno de maniobra / Retroceso</li>
+            <li><span class="md3-badge">Click Izq</span> - Disparar cañón láser de ráfaga</li>
+            <li><span class="md3-badge">Espacio (Mantener)</span> - Cargar y disparar Mega-Bomba de Plasma</li>
+          </ul>
+        </div>
+        <div class="help-section">
+          <h3 class="text-title-medium text-secondary">Gravedad y Órbita:</h3>
+          <p class="text-body-medium">
+            Cada planeta posee un <strong>campo de gravedad (anillo azul difuso)</strong>. Cuando te acerques, la gravedad te atraerá hacia el planeta. Usa la inercia a tu favor para orbitarlos sin consumir energía, o acelera hacia el lado opuesto para escapar de la órbita.
+          </p>
+        </div>
+        <div class="help-section">
+          <h3 class="text-title-medium text-tertiary">Mecánica de Combate:</h3>
+          <p class="text-body-medium">
+            Al entrar en órbita por primera vez, el sistema de defensa planetario desplegará un dron. Elimínalo con tus láseres. Si tu escudo y blindaje caen a cero, reaparecerás en el Sol central de la galaxia.
+          </p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="M3-btn-tonal" id="btn-close-help">Cerrar Manual</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Atmosphere Entry Transition Overlay -->
+  <div id="planet-transition" class="planet-transition-overlay hidden">
+    <div class="transition-message">
+      <span class="material-symbols-outlined transition-icon animate-pulse text-primary">downloading</span>
+      <h2 class="text-headline-large text-gradient" id="transition-planet-name">Aterrizando...</h2>
+      <p class="text-body-large text-secondary">Estabilizando escudos térmicos y descargando datos planetarios...</p>
+    </div>
+  </div>
+
+  <!-- MD3 Project Detail Dialog -->
+  <div id="project-dialog" class="modal-overlay hidden">
+    <div class="modal-container project-container M3-card">
+      <!-- Colored Planet-Theme Header (Background dynamically styled) -->
+      <div class="project-header" id="project-dialog-header">
+        <div class="header-overlay">
+          <div class="project-header-top">
+            <span class="project-planet-badge" id="project-planet-type">PLANETA TIPO TERRA</span>
+            <button class="modal-close M3-btn-icon-filled-tonal" id="project-close-btn">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <h2 class="text-headline-large" id="project-title">Título del Proyecto</h2>
+          <p class="text-body-medium text-secondary-on-dark" id="project-subtitle">Breve descripción o categoría</p>
+        </div>
+      </div>
+
+      <!-- MD3 Segmented Button / Tabs -->
+      <div class="md3-tabs">
+        <button class="tab-btn active" data-tab="overview">
+          <span class="material-symbols-outlined">info</span>
+          Información
+        </button>
+        <button class="tab-btn" data-tab="tech">
+          <span class="material-symbols-outlined">code</span>
+          Tecnología
+        </button>
+        <button class="tab-btn" data-tab="actions">
+          <span class="material-symbols-outlined">launch</span>
+          Acciones
+        </button>
+      </div>
+
+      <!-- Scrollable Content Area -->
+      <div class="project-body">
+        <!-- Overview Tab -->
+        <div class="tab-content active" id="tab-overview">
+          <div class="project-info-grid">
+            <div class="info-block">
+              <h4 class="text-title-small text-primary">Descripción General</h4>
+              <p class="text-body-medium" id="project-description">Descripción detallada del proyecto...</p>
+            </div>
+            <div class="info-block project-meta-card">
+              <div class="meta-row">
+                <span class="material-symbols-outlined text-secondary">calendar_month</span>
+                <div>
+                  <div class="text-body-small text-tertiary">Fecha del Proyecto</div>
+                  <div class="text-body-medium font-medium" id="project-date">Enero 2026</div>
+                </div>
+              </div>
+              <div class="meta-row">
+                <span class="material-symbols-outlined text-secondary">military_tech</span>
+                <div>
+                  <div class="text-body-small text-tertiary">Rol Realizado</div>
+                  <div class="text-body-medium font-medium" id="project-role">Desarrollador Full Stack</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tech Tab -->
+        <div class="tab-content" id="tab-tech">
+          <h4 class="text-title-medium text-secondary">Tecnologías Utilizadas</h4>
+          <div class="tech-tags-container" id="project-tags">
+            <!-- Dynamically populated tags -->
+          </div>
+          <div class="info-block mt-4">
+            <h4 class="text-title-small text-primary">Detalles Arquitectónicos</h4>
+            <p class="text-body-medium" id="project-tech-desc">Detalles sobre cómo se implementó la tecnología en este proyecto.</p>
+          </div>
+        </div>
+
+        <!-- Actions Tab -->
+        <div class="tab-content" id="tab-actions">
+          <h4 class="text-title-medium text-tertiary mb-3">Enlaces y Recursos del Proyecto</h4>
+          <div class="project-actions-list">
+            <a href="#" target="_blank" id="project-link-demo" class="project-action-card">
+              <span class="material-symbols-outlined card-icon text-primary">open_in_new</span>
+              <div class="action-card-text">
+                <span class="text-title-medium">Ver Demostración</span>
+                <span class="text-body-small text-secondary">Explora la versión online en vivo de la aplicación</span>
+              </div>
+              <span class="material-symbols-outlined arrow-icon">chevron_right</span>
+            </a>
+            <a href="#" target="_blank" id="project-link-repo" class="project-action-card">
+              <span class="material-symbols-outlined card-icon text-secondary">source</span>
+              <div class="action-card-text">
+                <span class="text-title-medium">Repositorio de Código</span>
+                <span class="text-body-small text-secondary">Consulta el código fuente, commits e incidencias en GitHub</span>
+              </div>
+              <span class="material-symbols-outlined arrow-icon">chevron_right</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Modal Overlay -->
+  <div id="shop-modal" class="modal-overlay hidden">
+    <div class="project-modal M3-card shop-modal-card">
+      <div class="project-header">
+        <div class="header-overlay-gradient"></div>
+        <div class="header-main-info">
+          <div class="header-top-row">
+            <span class="M3-badge-container" style="background-color: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);">HANGAR DE MEJORAS</span>
+            <button class="modal-close M3-btn-icon-filled-tonal" id="shop-close-btn">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <h2 class="text-headline-large">Tienda Estelar</h2>
+          <p class="text-body-medium text-secondary-on-dark">Usa tus créditos de combate para mejorar las estadísticas permanentes de tu nave</p>
+        </div>
+      </div>
+
+      <div class="project-body" style="padding-top: 16px;">
+        <div class="shop-credits-indicator" style="display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.05); padding: 12px 18px; border-radius: 12px; margin-bottom: 20px;">
+          <span style="font-size: 16px; font-weight: 500;">Tus Créditos de Combate:</span>
+          <strong id="shop-credits-value" style="color: #4CAF50; font-size: 20px; font-family: monospace;">0 cr</strong>
+        </div>
+
+        <div class="shop-grid" style="display: flex; flex-direction: column; gap: 14px;">
+          <!-- Item 1: Engine Speed -->
+          <div class="shop-item-card" style="display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px; border-radius: 12px; gap: 16px;">
+            <div class="shop-item-icon" style="background: rgba(var(--md-sys-color-primary-rgb), 0.15); border-radius: 50%; padding: 12px; display: flex; align-items: center; justify-content: center;"><span class="material-symbols-outlined text-primary">speed</span></div>
+            <div class="shop-item-details" style="flex: 1;">
+              <h3 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 600;">Propulsores Warp</h3>
+              <p style="margin: 0 0 8px 0; font-size: 13px; color: rgba(255,255,255,0.7);">Aumenta la velocidad máxima del cohete (+0.5 por nivel).</p>
+              <div class="shop-item-progress" style="display: flex; align-items: center; gap: 12px;">
+                <div class="shop-level-bar" id="level-maxSpeed" style="display: flex; gap: 4px;">
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                </div>
+                <span id="level-maxSpeed-text" style="font-size: 12px; font-weight: 500;">Nvl 0</span>
+              </div>
+            </div>
+            <button class="M3-button M3-button-filled" id="buy-maxSpeed-btn" style="min-width: 110px;">
+              <span class="price-lbl">100 cr</span>
+            </button>
+          </div>
+
+          <!-- Item 2: Hull / Shield Armor -->
+          <div class="shop-item-card" style="display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px; border-radius: 12px; gap: 16px;">
+            <div class="shop-item-icon" style="background: rgba(var(--md-sys-color-secondary-rgb), 0.15); border-radius: 50%; padding: 12px; display: flex; align-items: center; justify-content: center;"><span class="material-symbols-outlined text-secondary">shield</span></div>
+            <div class="shop-item-details" style="flex: 1;">
+              <h3 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 600;">Refuerzo de Casco y Blindaje</h3>
+              <p style="margin: 0 0 8px 0; font-size: 13px; color: rgba(255,255,255,0.7);">Aumenta el casco y blindaje máximo (+20 por nivel).</p>
+              <div class="shop-item-progress" style="display: flex; align-items: center; gap: 12px;">
+                <div class="shop-level-bar" id="level-maxHealth" style="display: flex; gap: 4px;">
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                </div>
+                <span id="level-maxHealth-text" style="font-size: 12px; font-weight: 500;">Nvl 0</span>
+              </div>
+            </div>
+            <button class="M3-button M3-button-filled" id="buy-maxHealth-btn" style="min-width: 110px;">
+              <span class="price-lbl">120 cr</span>
+            </button>
+          </div>
+
+          <!-- Item 3: Weapon Damage -->
+          <div class="shop-item-card" style="display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px; border-radius: 12px; gap: 16px;">
+            <div class="shop-item-icon" style="background: rgba(var(--md-sys-color-tertiary-rgb), 0.15); border-radius: 50%; padding: 12px; display: flex; align-items: center; justify-content: center;"><span class="material-symbols-outlined text-tertiary">bolt</span></div>
+            <div class="shop-item-details" style="flex: 1;">
+              <h3 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 600;">Potencia de Fuego Amplificada</h3>
+              <p style="margin: 0 0 8px 0; font-size: 13px; color: rgba(255,255,255,0.7);">Aumenta el daño de todas las armas (+15% por nivel).</p>
+              <div class="shop-item-progress" style="display: flex; align-items: center; gap: 12px;">
+                <div class="shop-level-bar" id="level-damage" style="display: flex; gap: 4px;">
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                </div>
+                <span id="level-damage-text" style="font-size: 12px; font-weight: 500;">Nvl 0</span>
+              </div>
+            </div>
+            <button class="M3-button M3-button-filled" id="buy-damage-btn" style="min-width: 110px;">
+              <span class="price-lbl">150 cr</span>
+            </button>
+          </div>
+
+          <!-- Item 4: Shield Regen -->
+          <div class="shop-item-card" style="display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); padding: 16px; border-radius: 12px; gap: 16px;">
+            <div class="shop-item-icon" style="background: rgba(255, 82, 82, 0.15); border-radius: 50%; padding: 12px; display: flex; align-items: center; justify-content: center;"><span class="material-symbols-outlined text-error">autorenew</span></div>
+            <div class="shop-item-details" style="flex: 1;">
+              <h3 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 600;">Módulos Nanomecánicos</h3>
+              <p style="margin: 0 0 8px 0; font-size: 13px; color: rgba(255,255,255,0.7);">Acelera la autorreparación del escudo protector (+33% por nivel).</p>
+              <div class="shop-item-progress" style="display: flex; align-items: center; gap: 12px;">
+                <div class="shop-level-bar" id="level-shieldRegen" style="display: flex; gap: 4px;">
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                  <div class="level-cell" style="width: 14px; height: 6px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.15);"></div>
+                </div>
+                <span id="level-shieldRegen-text" style="font-size: 12px; font-weight: 500;">Nvl 0</span>
+              </div>
+            </div>
+            <button class="M3-button M3-button-filled" id="buy-shieldRegen-btn" style="min-width: 110px;">
+              <span class="price-lbl">100 cr</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio Elements for Sounds (synthesized visually / using Web Audio API in JavaScript to avoid external asset loading problems) -->
+</body>
+</html>
