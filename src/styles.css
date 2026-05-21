@@ -72,6 +72,7 @@
 body {
   width: 100vw;
   height: 100vh;
+  height: 100dvh; /* Dynamic viewport height: adjusts when mobile browser bars show/hide */
   overflow: hidden;
   background-color: var(--md-sys-color-background);
   color: var(--md-sys-color-on-background);
@@ -110,6 +111,11 @@ canvas#gameCanvas {
   pointer-events: none;
   z-index: 10;
   padding: 16px;
+  /* Safe area insets for notched phones (iPhone X+) */
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -416,6 +422,8 @@ canvas#gameCanvas {
 
 .touch-action-buttons {
   display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
@@ -438,6 +446,17 @@ canvas#gameCanvas {
   transform: scale(0.9);
   background-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
+}
+
+.btn-touch-action.turbo {
+  background: rgba(0, 229, 255, 0.12);
+  border: 2px solid rgba(0, 229, 255, 0.4);
+  color: #00E5FF;
+}
+
+.btn-touch-action.turbo:active {
+  background-color: rgba(0, 229, 255, 0.35);
+  color: #FFFFFF;
 }
 
 .btn-touch-action span {
@@ -1179,79 +1198,199 @@ canvas#gameCanvas {
 
 /* For smaller screens / mobile */
 @media (max-width: 600px) {
+
+  /* ---- HUD TOP: grid layout to save vertical space ---- */
   .hud-top {
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .hud-stats-group {
-    width: 100%;
-    padding: 10px 14px;
-    gap: 8px;
-  }
-  
-  .hud-mission-group {
-    align-self: flex-start;
-    padding: 6px 12px;
-  }
-  
-  .hud-top-right {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-  }
-  
-  /* Show virtual controls on mobile if they're not explicitly hidden */
-  .touch-controls-container {
-    display: flex;
-  }
-  
-  /* Adapt HUD Bottom Right to move up if joystick is active */
-  .hud-bottom-right {
-    bottom: 200px;
-    right: 16px;
-  }
-  
-  .action-prompt {
-    bottom: 220px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 5px;
+    align-items: start;
   }
 
-  /* MD3 Mobile Bottom Sheet dialog adaptation */
+  /* Stats group: full width on first row, 2x2 internal grid */
+  .hud-stats-group {
+    grid-column: 1 / -1;
+    width: auto;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 10px;
+    padding: 7px 10px;
+  }
+
+  /* Hide large icons inside stat items to save space */
+  .hud-stats-group .stat-item > span.material-symbols-outlined {
+    display: none;
+  }
+
+  .stat-label {
+    font-size: 7.5px;
+    letter-spacing: 0.3px;
+  }
+
+  .stat-bar-bg {
+    height: 5px;
+  }
+
+  /* Mission groups: 3 per row on second grid row */
+  .hud-mission-group {
+    padding: 5px 7px;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .hud-mission-group .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  .mission-title {
+    font-size: 8px;
+    letter-spacing: 0px;
+  }
+
+  .mission-progress {
+    font-size: 12px;
+  }
+
+  /* Control buttons: absolutely positioned top-right (not in grid flow) */
+  .hud-top-right {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+    z-index: 20;
+  }
+
+  /* System alert: adjust so it doesn't overlap HUD */
+  .system-alert {
+    top: 150px;
+    min-width: 280px;
+  }
+
+  /* Show virtual controls on mobile */
+  .touch-controls-container {
+    display: flex;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    padding-left: max(24px, env(safe-area-inset-left));
+    padding-right: max(24px, env(safe-area-inset-right));
+  }
+
+  /* Minimap: move up above touch controls, slightly smaller */
+  .hud-bottom-right {
+    bottom: max(210px, calc(210px + env(safe-area-inset-bottom)));
+    right: max(16px, env(safe-area-inset-right));
+  }
+
+  .minimap-container {
+    padding: 8px;
+    width: 120px;
+  }
+
+  #minimapCanvas {
+    width: 100px;
+    height: 100px;
+  }
+
+  /* Dock/action prompt: above touch controls */
+  .action-prompt {
+    bottom: max(230px, calc(230px + env(safe-area-inset-bottom)));
+  }
+
+  /* ---- MODALS: Bottom Sheet style ---- */
   .modal-overlay {
     align-items: flex-end;
     padding: 0;
   }
-  
+
   .modal-container {
-    max-height: 80vh;
+    max-height: 82vh;
+    max-height: 82dvh;
     border-radius: var(--md-shape-corner-extra-large) var(--md-shape-corner-extra-large) 0 0;
     border-bottom: none;
     border-left: none;
     border-right: none;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     animation: slideUp var(--md-transition-duration-medium) var(--md-easing-decelerate);
   }
-  
-  /* Mobile: full-width panel */
+
+  /* ---- MENU PANEL ---- */
   .menu-panel {
-    width: calc(100vw - 32px);
+    width: calc(100vw - 24px);
     border-radius: 12px;
-    padding: 28px 20px 24px;
+    padding: 24px 16px 20px;
     animation: none;
-    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 24px);
+    gap: 14px;
+  }
+
+  .brand-title {
+    font-size: 20px;
+    letter-spacing: 4px;
+  }
+
+  .brand-tagline {
+    font-size: 9px;
+  }
+
+  .briefing-body {
+    font-size: 12px;
   }
 
   .control-options {
     flex-direction: column;
     gap: 8px;
   }
-  
+
+  /* ---- PROJECT DIALOG ---- */
   .project-info-grid {
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
   }
 
   .project-header {
-    height: 140px;
+    height: 120px;
+  }
+
+  .project-body {
+    max-height: 45vh;
+    max-height: 45dvh;
+  }
+
+  /* ---- SHOP MODAL ---- */
+  .shop-modal-card {
+    max-width: 100% !important;
+  }
+
+  .shop-item-card {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .shop-item-card > button {
+    width: 100%;
+  }
+}
+
+/* Extra small screens (iPhone SE, etc.) */
+@media (max-width: 380px) {
+  .mission-title {
+    display: none;
+  }
+
+  .mission-progress {
+    font-size: 11px;
+  }
+
+  .hud-mission-group {
+    padding: 4px 6px;
+  }
+
+  .touch-action-buttons .btn-touch-action {
+    width: 68px;
+    height: 68px;
+  }
+
+  .touch-action-buttons .btn-touch-action span {
+    font-size: 28px;
   }
 }
 

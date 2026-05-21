@@ -60,12 +60,15 @@ document.addEventListener('DOMContentLoaded', () => {
   menu = new MenuManager(engine, (controlMode) => {
     // Show HUD
     document.getElementById('hud').classList.remove('hidden');
-    
+
     // Set controls mode
     if (controlMode === 'touch') {
       setupVirtualJoystick();
+      // Update dock tip text for touch users
+      const tip = document.getElementById('action-tip');
+      if (tip) tip.innerHTML = 'Pulsa el botón para acoplar';
     }
-    
+
     // Start game engine loop
     engine.start();
     if (engine.gameState === 'playing') {
@@ -182,6 +185,19 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       engine.player.keys['leftclick'] = false;
     });
+
+    // Turbo boost button
+    const turboBtn = document.getElementById('btn-turbo-touch');
+    if (turboBtn) {
+      turboBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        engine.player.keys['shift'] = true;
+      });
+      turboBtn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        engine.player.keys['shift'] = false;
+      });
+    }
 
     // Fire mouse/keyboard backups
     window.addEventListener('mousedown', (e) => {

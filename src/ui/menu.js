@@ -366,7 +366,7 @@ class MenuShipRenderer {
       ctx.fill();
 
       // Iris colour ring
-      ctx.strokeStyle = '#3010508';
+      ctx.strokeStyle = '#301050';
       ctx.lineWidth = 0.02;
       ctx.beginPath();
       ctx.arc(0.04, -0.06, irisR * 0.82, 0, Math.PI * 2);

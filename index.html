@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Estación Orbital - Portafolio de Proyectos</title>
   <!-- Material Symbols and Google Font (Outfit) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -115,7 +115,7 @@
         <span class="material-symbols-outlined">anchor</span>
         <span id="action-btn-text">Acoplar a Planeta</span>
       </button>
-      <div class="action-tip">Presiona <kbd class="md3-kbd">E</kbd> para interactuar</div>
+      <div class="action-tip" id="action-tip">Presiona <kbd class="md3-kbd">E</kbd> para interactuar</div>
     </div>
 
     <!-- Minimap and Navigation Widget -->
@@ -148,6 +148,9 @@
       </div>
     </div>
     <div class="touch-action-buttons">
+      <button id="btn-turbo-touch" class="btn-touch-action turbo">
+        <span class="material-symbols-outlined">bolt</span>
+      </button>
       <button id="btn-shoot-touch" class="btn-touch-action primary">
         <span class="material-symbols-outlined">track_changes</span>
       </button>
@@ -367,7 +370,7 @@
 
   <!-- Shop Modal Overlay -->
   <div id="shop-modal" class="modal-overlay hidden">
-    <div class="project-modal M3-card shop-modal-card">
+    <div class="modal-container M3-card shop-modal-card">
       <div class="project-header">
         <div class="header-overlay-gradient"></div>
         <div class="header-main-info">
@@ -406,7 +409,7 @@
                 <span id="level-maxSpeed-text" style="font-size: 12px; font-weight: 500;">Nvl 0</span>
               </div>
             </div>
-            <button class="M3-button M3-button-filled" id="buy-maxSpeed-btn" style="min-width: 110px;">
+            <button class="M3-btn-filled" id="buy-maxSpeed-btn" style="min-width: 110px;">
               <span class="price-lbl">100 cr</span>
             </button>
           </div>
@@ -428,7 +431,7 @@
                 <span id="level-maxHealth-text" style="font-size: 12px; font-weight: 500;">Nvl 0</span>
               </div>
             </div>
-            <button class="M3-button M3-button-filled" id="buy-maxHealth-btn" style="min-width: 110px;">
+            <button class="M3-btn-filled" id="buy-maxHealth-btn" style="min-width: 110px;">
               <span class="price-lbl">120 cr</span>
             </button>
           </div>
@@ -450,7 +453,7 @@
                 <span id="level-damage-text" style="font-size: 12px; font-weight: 500;">Nvl 0</span>
               </div>
             </div>
-            <button class="M3-button M3-button-filled" id="buy-damage-btn" style="min-width: 110px;">
+            <button class="M3-btn-filled" id="buy-damage-btn" style="min-width: 110px;">
               <span class="price-lbl">150 cr</span>
             </button>
           </div>
@@ -472,7 +475,7 @@
                 <span id="level-shieldRegen-text" style="font-size: 12px; font-weight: 500;">Nvl 0</span>
               </div>
             </div>
-            <button class="M3-button M3-button-filled" id="buy-shieldRegen-btn" style="min-width: 110px;">
+            <button class="M3-btn-filled" id="buy-shieldRegen-btn" style="min-width: 110px;">
               <span class="price-lbl">100 cr</span>
             </button>
           </div>
